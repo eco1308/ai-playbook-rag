@@ -21,7 +21,12 @@ def main(today: date | None = None) -> int:
     today = today or date.today()
     problems = []
     docs = load_docs(config.CORPUS_DIR)
-    for d in docs:
+    # The prompt framework is governed content too: same owner and review-date rules.
+    framework_docs = [d for d in load_docs(config.FRAMEWORK_FILE.parent) if d.path == config.FRAMEWORK_FILE]
+    for d in framework_docs:
+        if d.meta.get("status") == "placeholder":
+            print(f"NOTE     {d.path.name}: still the placeholder framework; replace it with your own")
+    for d in docs + framework_docs:
         missing = [k for k in REQUIRED if k not in d.meta]
         if missing:
             problems.append(f"{d.path.name}: missing {', '.join(missing)}")
@@ -33,7 +38,7 @@ def main(today: date | None = None) -> int:
             problems.append(f"{d.path.name}: review was due {due}")
         if not chunk_doc(d):
             problems.append(f"{d.path.name}: no content")
-    print(f"\n{len(docs)} documents, corpus version {corpus_version(config.CORPUS_DIR)}")
+    print(f"\n{len(docs)} documents + {len(framework_docs)} framework, corpus version {corpus_version(config.CORPUS_DIR)}")
     for p in problems:
         print(f"PROBLEM  {p}")
     return 1 if problems else 0

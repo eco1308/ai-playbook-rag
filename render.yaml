@@ -1,0 +1,21 @@
+# Render Blueprint: one always-on web service for the prompt improver page and the API.
+# In Render: New > Blueprint > pick this repository. Then add the secrets it asks for,
+# and upload keys.json under the service's Environment > Secret Files.
+services:
+  - type: web
+    name: ai-playbook
+    runtime: python
+    plan: starter
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn playbook_rag.server:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: PLAYBOOK_KEYS_FILE
+        value: /etc/secrets/keys.json
+      - key: PLAYBOOK_CTA_URL
+        sync: false

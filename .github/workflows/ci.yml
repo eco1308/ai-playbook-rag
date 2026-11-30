@@ -11,7 +11,7 @@ on:
 
 jobs:
   offline:
-    name: Tests, knowledge-base review dates, retrieval eval
+    name: Tests, knowledge-base review dates, retrieval and guidance evals
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +22,7 @@ jobs:
       - run: pytest -q
       - run: python scripts/check_corpus.py
       - run: python evals/eval_retrieval.py
+      - run: python evals/eval_improve.py --offline
 
   answers:
     name: End-to-end answer eval (Claude API)
@@ -40,3 +41,6 @@ jobs:
       - name: Run answer eval
         if: env.ANTHROPIC_API_KEY != ''
         run: python evals/eval_answers.py
+      - name: Run prompt improver eval
+        if: env.ANTHROPIC_API_KEY != ''
+        run: python evals/eval_improve.py

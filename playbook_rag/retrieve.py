@@ -72,6 +72,20 @@ def coverage(question: str, hits: list[Hit]) -> float:
     return max(len(q & set(tokenize(f"{h.chunk.label} {h.chunk.text}"))) / len(q) for h in hits)
 
 
+# Words that say what someone wants done rather than what it is about. They match playbook
+# text by accident ("write a clear problem statement"), so they don't count as evidence
+# that a draft prompt is on a playbook topic.
+REQUEST_WORDS = set(tokenize(
+    "write writing draft create make help prepare produce give get using use about something "
+    "summarise summarize please need want can could would actually some new our"
+))
+
+
+def topic_terms(text: str, chunk: Chunk) -> set[str]:
+    """Distinct topic words a draft shares with a passage."""
+    return (set(tokenize(text)) - REQUEST_WORDS) & set(tokenize(f"{chunk.label} {chunk.text}"))
+
+
 def in_scope(question: str, hits: list[Hit], min_score: float, min_coverage: float) -> bool:
     """Evidence gate: only answer when retrieval found passages that match the question well.
 
