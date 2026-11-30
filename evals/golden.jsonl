@@ -1,0 +1,34 @@
+{"q": "Where should we start if the board just says we need to do something with AI?", "expect": ["01-strategy"]}
+{"q": "What are the four value levers for AI use cases?", "expect": ["01-strategy"]}
+{"q": "How do I find good AI use cases in my business?", "expect": ["02-opportunities"]}
+{"q": "What kind of work is AI best suited to?", "expect": ["02-opportunities"]}
+{"q": "How should we prioritise our long list of AI ideas?", "expect": ["03-business-case"]}
+{"q": "What costs should go into an AI business case?", "expect": ["03-business-case"]}
+{"q": "How do I calculate ROI and payback for an AI project?", "expect": ["03-business-case"]}
+{"q": "Is our data ready for AI?", "expect": ["04-readiness"]}
+{"q": "What questions should I ask an AI vendor during due diligence?", "expect": ["04-readiness", "05-governance"]}
+{"q": "Staff are using ChatGPT without approval. What should we do about shadow AI?", "expect": ["05-governance"]}
+{"q": "What goes in an AI register?", "expect": ["05-governance"]}
+{"q": "How do we classify AI risk?", "expect": ["05-governance"]}
+{"q": "Explain the EU AI Act, NIST and ISO 42001 in plain English", "expect": ["05-governance"]}
+{"q": "How do we stop an AI pilot drifting and never going live?", "expect": ["06-pilot", "00-overview"]}
+{"q": "What are stop criteria for a pilot?", "expect": ["06-pilot"]}
+{"q": "How do we test AI output for hallucinations?", "expect": ["06-pilot"]}
+{"q": "What needs to be in place before an AI system goes into production?", "expect": ["07-deploy"]}
+{"q": "Who should own the AI system after go-live?", "expect": ["07-deploy", "09-scale"]}
+{"q": "How do we get people to actually use the new AI tool?", "expect": ["08-people"]}
+{"q": "How do AI champions help adoption?", "expect": ["08-people"]}
+{"q": "When should we retire an AI use case?", "expect": ["09-scale", "10-continuous-governance"]}
+{"q": "How do we report AI benefits to the board?", "expect": ["09-scale"]}
+{"q": "Is governance a one-off sign-off before launch?", "expect": ["10-continuous-governance"]}
+{"q": "How often should we monitor a model in production and what for?", "expect": ["10-continuous-governance", "07-deploy"]}
+{"q": "What is model drift and how do we catch it?", "expect": ["10-continuous-governance", "11-worked-example-churn-kpi"]}
+{"q": "What counter-metrics should sit alongside an AI-driven KPI?", "expect": ["10-continuous-governance", "11-worked-example-churn-kpi"]}
+{"q": "What should trigger an escalation or pausing the model?", "expect": ["10-continuous-governance", "11-worked-example-churn-kpi"]}
+{"q": "How can an AI churn model harm loyal or vulnerable customers?", "expect": ["11-worked-example-churn-kpi"]}
+{"q": "Who should sit on the AI review group?", "expect": ["10-continuous-governance", "11-worked-example-churn-kpi"]}
+{"q": "Which template do I use for prioritising use cases?", "expect": ["12-templates", "03-business-case"]}
+{"q": "What is the difference between predictive, generative and agentic AI?", "expect": ["00-overview"]}
+{"q": "What's the best recipe for banana bread?", "expect": [], "out_of_scope": true}
+{"q": "Who won the football world cup in 2022?", "expect": [], "out_of_scope": true}
+{"q": "Write me a Python function to reverse a linked list", "expect": [], "out_of_scope": true}

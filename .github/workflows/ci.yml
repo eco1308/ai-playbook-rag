@@ -1,0 +1,42 @@
+name: Checks
+
+# Runs on every change, and weekly so that stale content and retrieval drift
+# are caught even when nobody is editing the repository.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+jobs:
+  offline:
+    name: Tests, knowledge-base review dates, retrieval eval
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+      - run: python scripts/check_corpus.py
+      - run: python evals/eval_retrieval.py
+
+  answers:
+    name: End-to-end answer eval (Claude API)
+    # Costs API credit, so it runs only on the weekly schedule or by hand, and only if a key is configured.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: offline
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run answer eval
+        if: env.ANTHROPIC_API_KEY != ''
+        run: python evals/eval_answers.py
