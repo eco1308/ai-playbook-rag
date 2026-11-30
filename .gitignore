@@ -4,3 +4,4 @@ __pycache__/
 logs/
 .env
 .private_terms
+keys.json

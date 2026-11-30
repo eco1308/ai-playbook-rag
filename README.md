@@ -38,6 +38,43 @@ You can see what retrieval finds without an API key:
 python ask.py --retrieve-only "What is model drift and how do we catch it?"
 ```
 
+## Prompt improver
+
+The repo also includes a **prompt improver**. Someone pastes a rough prompt, and gets it back rewritten with the playbook's prompt framework, with up to three questions about anything missing, ready to use in ChatGPT, Claude or Copilot. What sets it apart from generic prompt improvers is that it applies **your framework**, and when the draft is on a playbook topic (an AI policy, a pilot, a rollout) it folds in the relevant playbook checks.
+
+```bash
+python improve.py "write something for the board about using AI in customer service"
+python improve.py --guidance-only "draft a risk register for our chatbot pilot"   # no API key needed
+python improve.py --framework                                                      # show the framework
+```
+
+It runs as one web service (a page plus an API) with three kinds of access:
+
+| Access | Who it's for | What they get | Default limit |
+|---|---|---|---|
+| **Free** (no key) | Lead magnet: anyone visiting the page | Prompt improver | 5 a day per visitor, and 200 a day across everyone, so cost is capped |
+| **Workshop key** | Takeaway after a workshop, usually set to expire | Prompt improver | 50 a day per key |
+| **Client key** | Comes with a client's playbook API access | Prompt improver **and** cited playbook Q&A (`/api/ask`) | 300 a day per key |
+
+```bash
+pip install -r requirements-dev.txt
+python scripts/make_key.py add "Workshop 12 Jan" --tier workshop --days 30   # prints the key once
+python scripts/make_key.py add "Acme Ltd" --tier client
+export ANTHROPIC_API_KEY=sk-ant-...
+uvicorn playbook_rag.server:app --reload      # then open http://127.0.0.1:8000
+```
+
+**Your framework is a Markdown file.** `framework/prompt-framework.md` holds a placeholder (role, context, task, format, constraints). Replace it with your own: one `## ` heading per element, a sentence describing it, and an `Ask if missing:` line. No code changes are needed. It carries an owner and review date like the playbook files, and the review check flags it while it is still the placeholder.
+
+**Built to the same governance as the rest of the repo:**
+- **Drafts are never stored.** People paste raw drafts that often hold confidential details, so `logs/improve.jsonl` records only counts, versions, the tier and key name, and which playbook passages were used. That is enough to bill per client and to monitor quality.
+- **The draft is treated as data, not instructions,** so "ignore your instructions" inside a draft isn't followed. People's names, emails and phone numbers are swapped for placeholders.
+- **Keys are stored only as hashes** in a git-ignored `keys.json`, and can expire or be switched off (`make_key.py off "Acme Ltd"`).
+- **Cost is capped:** per-key and per-visitor daily limits, a global daily cap on free use, a draft size limit, and a cheaper model by default (`claude-sonnet-5-5`). A failed call gives the use back. Limits are kept in memory and reset when the service restarts, so keep a monthly spend limit on your Anthropic account as the final safety net.
+- **Evaluated like the Q&A:** `evals/improve_drafts.jsonl` holds 12 drafts, including off-topic ones, one with personal details and one that tries to hijack the instructions. `python evals/eval_improve.py --offline` checks which playbook guidance each draft gets (on every push). `python evals/eval_improve.py` checks the rewritten prompts (weekly, with a key).
+
+**Deploying.** `render.yaml` defines one always-on service in Render's Frankfurt region. In Render choose **New > Blueprint**, pick this repo, add `ANTHROPIC_API_KEY`, and upload your `keys.json` under **Environment > Secret Files**. Set `PLAYBOOK_CTA_URL` to your workshop booking page to show a call to action under each result. Re-upload `keys.json` whenever you add or switch off a key.
+
 ## How it works
 
 ```mermaid
@@ -101,21 +138,36 @@ All settings live in `playbook_rag/config.py` and can be overridden with environ
 | `PLAYBOOK_MIN_SCORE` | `2.0` | Evidence gate: minimum BM25 score |
 | `PLAYBOOK_MIN_COVERAGE` | `0.4` | Evidence gate: share of question terms found |
 | `PLAYBOOK_CORPUS_DIR` | `playbook/` | Point at your own Markdown knowledge base |
+| `PLAYBOOK_IMPROVER_MODEL` | `claude-sonnet-5-5` | Claude model for the prompt improver |
+| `PLAYBOOK_FRAMEWORK_FILE` | `framework/prompt-framework.md` | The prompt framework the improver applies |
+| `PLAYBOOK_FREE_PER_DAY` / `PLAYBOOK_FREE_GLOBAL_PER_DAY` | `5` / `200` | Free use per visitor, and across all visitors |
+| `PLAYBOOK_WORKSHOP_PER_DAY` / `PLAYBOOK_CLIENT_PER_DAY` | `50` / `300` | Daily uses per workshop or client key |
+| `PLAYBOOK_KEYS_FILE` | `keys.json` | Hashed access keys (never committed) |
+| `PLAYBOOK_CTA_URL` / `PLAYBOOK_CTA_TEXT` | empty / "Book an AI leadership workshop" | Call to action shown under results |
 
 ## Project layout
 
 ```text
 playbook/                  the knowledge base (one Markdown file per module)
+framework/                 the prompt framework the improver applies (Markdown)
+web/index.html             the prompt improver page
 playbook_rag/
   config.py                every setting in one place
   corpus.py                load files, chunk by section, version hash
   retrieve.py              BM25 ranking and the evidence gate
   answer.py                Claude request with cited documents; response parsing
   audit.py                 append-only JSONL audit log
-  pipeline.py              retrieve -> answer -> log
-ask.py                     command-line interface
+  pipeline.py              retrieve -> answer or improve -> log
+  framework.py             load the prompt framework
+  improve.py               rewrite a draft with the framework and playbook guidance
+  access.py                access keys, tiers and daily limits
+  server.py                web service: the page, /api/improve and /api/ask
+ask.py                     command-line Q&A
+improve.py                 command-line prompt improver
+render.yaml                one-click deployment to Render
 evals/                     golden questions, retrieval eval, answer eval
-scripts/check_corpus.py    review-date and ownership check for the knowledge base
+scripts/check_corpus.py    review-date and ownership check for the knowledge base and framework
+scripts/make_key.py        create, list and switch off access keys
 tests/                     unit tests (no API key needed)
 .github/workflows/ci.yml   checks on every push and every Monday
 ```
@@ -127,7 +179,8 @@ Drop Markdown files into `playbook/` with the same front matter (`title`, `owner
 ## What's next
 
 - Vector or hybrid search once the knowledge base grows past a few hundred sections
-- A small web front end and an API with per-client keys, so each client's own documents stay separate from the core playbook
+- Per-client document spaces, so each client's own documents sit alongside the core playbook but stay separate
+- A database for keys and usage counts in place of `keys.json`, and an optional email sign-up on the free page (with consent wording) once the lead magnet is live
 - An LLM-graded answer-quality check (does the answer apply the guidance, not just repeat it?) alongside the current grounding checks
 
 ## How it was built
